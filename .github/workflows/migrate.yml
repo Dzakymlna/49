@@ -1,0 +1,60 @@
+name: Migrate Kernel Source
+
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          repository: Dzakymlna/kernel_xiaomi_sdm845
+          fetch-depth: 0 
+          clean: false
+          token: ${{ secrets.MIGRATE_TOKEN }}
+
+      - name: Remove selected files
+        run: |
+          # Folder
+          rm -rf .github
+          rm -rf LICENSES
+          
+          # Hapus KernelSU
+          rm -rf KernelSU
+          rm -rf drivers/kernelsu
+
+          # Hidden Files / Dotfiles
+          rm -f .cocciconfig
+          rm -f .get_maintainer.ignore
+          rm -f .mailmap
+
+          # Standard Metadata Files
+          rm -f MAINTAINERS
+          rm -f REPORTING-BUGS
+          rm -f CREDITS
+          rm -f COPYING
+          rm -f OWNERS
+          rm -f README
+
+      - name: Commit file cleanup
+        run: |
+          git config user.name "Dzakymlna"
+          git config user.email "Dzakymlna@users.noreply.github.com"
+
+          # Stage semua perubahan penghapusan file, termasuk submodul yang dihapus
+          git add -A
+          
+          # Buat commit baru di atas history yang sudah ada
+          git commit -m "Clean unnecessary kernel metadata and KernelSU" || true
+
+      - name: Push to new repository
+        env:
+          TOKEN: ${{ secrets.MIGRATE_TOKEN }}
+        run: |
+          git remote set-url origin https://x-access-token:${TOKEN}@github.com/Dzakymlna/49.git
+          
+          # Push seluruh history beserta commit pembersihan terbaru ke repo tujuan
+          git push -u origin HEAD:main --force
